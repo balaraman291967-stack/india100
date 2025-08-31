@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netlify Functions Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; background: #007bff; color: white; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        input, textarea, select { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; }
+        .result { margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 4px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Netlify Functions Test</h1>
+    
+    <div class="test-section">
+        <h2>1. Test Google Drive Function</h2>
+        <p>This tests the configuration check of the Google Drive function.</p>
+        <button onclick="testDriveFunction()">Test Drive Function</button>
+        <div id="driveResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Test Email Function</h2>
+        <p>This tests the email function with a sample contact form submission.</p>
+        <form id="testEmailForm">
+            <input type="text" id="test_user_name" placeholder="Your Name" value="Test User" required>
+            <input type="email" id="test_user_email" placeholder="Your Email" value="test@example.com" required>
+            <select id="test_subject" required>
+                <option value="">Select Subject</option>
+                <option value="test" selected>Test Message</option>
+                <option value="feedback">Feedback</option>
+            </select>
+            <textarea id="test_message" placeholder="Your Message" rows="4" required>This is a test message to verify the Netlify email function is working correctly.</textarea>
+            <button type="submit">Test Email Function</button>
+        </form>
+        <div id="emailResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Test Function URLs</h2>
+        <p>Verify the function endpoints are accessible:</p>
+        <button onclick="testFunctionUrls()">Test Function URLs</button>
+        <div id="urlResult" class="result"></div>
+    </div>
+
+    <script>
+        async function testDriveFunction() {
+            const resultDiv = document.getElementById('driveResult');
+            resultDiv.textContent = 'Testing...';
+            
+            try {
+                const response = await fetch('/.netlify/functions/drive?action=config');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `<span class="success">✅ Drive Function Working!</span>\n\nResponse: ${JSON.stringify(data, null, 2)}`;
+                } else {
+                    resultDiv.innerHTML = `<span class="error">❌ Drive Function Error</span>\n\nStatus: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="error">❌ Drive Function Failed</span>\n\nError: ${error.message}`;
+            }
+        }
+
+        async function testEmailFunction() {
+            const resultDiv = document.getElementById('emailResult');
+            resultDiv.textContent = 'Testing...';
+            
+            const formData = {
+                user_name: document.getElementById('test_user_name').value,
+                user_email: document.getElementById('test_user_email').value,
+                subject: document.getElementById('test_subject').value,
+                message: document.getElementById('test_message').value,
+                timestamp: new Date().toLocaleString()
+            };
+            
+            try {
+                const response = await fetch('/.netlify/functions/email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `<span class="success">✅ Email Function Working!</span>\n\nResponse: ${JSON.stringify(data, null, 2)}`;
+                } else {
+                    resultDiv.innerHTML = `<span class="error">❌ Email Function Error</span>\n\nStatus: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="error">❌ Email Function Failed</span>\n\nError: ${error.message}`;
+            }
+        }
+
+        async function testFunctionUrls() {
+            const resultDiv = document.getElementById('urlResult');
+            resultDiv.textContent = 'Testing...';
+            
+            const functions = [
+                { name: 'Drive Function', url: '/.netlify/functions/drive?action=config' },
+                { name: 'Email Function', url: '/.netlify/functions/email' }
+            ];
+            
+            let results = '';
+            
+            for (const func of functions) {
+                try {
+                    const response = await fetch(func.url, { method: 'OPTIONS' });
+                    if (response.ok) {
+                        results += `✅ ${func.name}: Accessible\n`;
+                    } else {
+                        results += `❌ ${func.name}: Status ${response.status}\n`;
+                    }
+                } catch (error) {
+                    results += `❌ ${func.name}: Error - ${error.message}\n`;
+                }
+            }
+            
+            resultDiv.innerHTML = `<span class="info">Function URL Test Results:</span>\n\n${results}`;
+        }
+
+        // Form submission handler
+        document.getElementById('testEmailForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            testEmailFunction();
+        });
+    </script>
+</body>
+</html>

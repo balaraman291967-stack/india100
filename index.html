@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>ImageOptimizer</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- App Styles -->
+    <link rel="stylesheet" href="styles/clean.css">
+
+    <!-- Image Compression Library -->
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    
+    <!-- EmailJS handled server-side via Netlify Functions -->
+</head>
+<body style="background: linear-gradient(to bottom right, #eff6ff, #eef2ff, #f5f3ff);">
+
+    <div id="root"></div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JavaScript -->
+    <script type="module" src="app.js"></script>
+
+    <!-- Quality Analysis Modal -->
+    <div class="modal fade" id="qualityAnalysisModal" tabindex="-1" aria-labelledby="qualityAnalysisModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content" style="background-color: #f8f9fa;">
+          <div class="modal-header border-0 pb-0" style="background: white; border-bottom: 1px solid #e5e7eb !important;">
+            <h5 class="modal-title fw-bold text-dark d-flex align-items-center" id="qualityAnalysisModalLabel">
+                              <i class="bi bi-file-image me-2" style="color: #3b82f6;"></i>
+                              <span id="modalFileTitle">Quality Analysis</span>
+                            </h5>
+                            <div class="d-flex align-items-center gap-2">
+                              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="font-size: 1.2rem; padding: 0.5rem;"></button>
+                            </div>
+          </div>
+          <div class="container-fluid p-0 h-100">
+            <div class="row g-0 h-100">
+              <!-- Split View Panel -->
+              <div class="col-lg-8 d-flex flex-column" style="background-color: #ffffff; height: calc(100vh - 60px);">
+                <!-- View Controls -->
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+                  <div class="btn-group" role="group" aria-label="View mode controls">
+                    <input type="radio" class="btn-check" name="viewMode" id="splitView" value="split" checked>
+                    <label class="btn btn-primary btn-sm px-3" for="splitView" style="background: #2563eb; border-color: #2563eb;">Split View</label>
+                    <input type="radio" class="btn-check" name="viewMode" id="originalView" value="original">
+                    <label class="btn btn-outline-secondary btn-sm px-3" for="originalView">Original</label>
+                    <input type="radio" class="btn-check" name="viewMode" id="compressedView" value="compressed">
+                    <label class="btn btn-outline-secondary btn-sm px-3" for="compressedView">Compressed</label>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small me-2" id="zoomLevel">100%</span>
+                    <div class="btn-group" role="group" aria-label="Zoom controls">
+                      <button class="btn btn-outline-secondary btn-sm" id="zoomOut" title="Zoom Out">
+                        <i class="bi bi-dash-circle"></i>
+                      </button>
+                      <button class="btn btn-outline-secondary btn-sm" id="zoomReset" title="Reset Zoom">
+                        <i class="bi bi-arrow-clockwise"></i>
+                      </button>
+                      <button class="btn btn-outline-secondary btn-sm" id="zoomIn" title="Zoom In">
+                        <i class="bi bi-plus-circle"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Interactive Split View Container -->
+                <div class="flex-grow-1 position-relative" style="background: #f8f9fa; overflow: hidden;">
+                  <div class="split-view-container position-absolute w-100 h-100" style="padding: 40px;">
+                    <!-- Image Labels -->
+                    <div id="originalLabel" class="position-absolute" style="top: 50px; left: 50px; z-index: 15; background: rgba(59, 130, 246, 0.9); color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; backdrop-filter: blur(4px);">
+                      Original
+                    </div>
+                    <div id="compressedLabel" class="position-absolute" style="top: 50px; right: 50px; z-index: 15; background: rgba(34, 197, 94, 0.9); color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; backdrop-filter: blur(4px);">
+                      Compressed
+                    </div>
+                    <img id="compressedImage" style="user-select: none;" src="#" alt="Compressed" draggable="false">
+                    <img id="originalImage" style="z-index: 2; clip-path: inset(0 50% 0 0); user-select: none;" src="#" alt="Original" draggable="false">
+                    <div id="splitSlider" class="split-slider-enhanced position-absolute" style="left: 50%; top: 0; bottom: 0; z-index: 10;">
+                      <div class="split-handle"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quality Analysis Panel -->
+              <div class="col-lg-4 d-flex flex-column" style="background: #ffffff; border-left: 1px solid #e5e7eb; height: calc(100vh - 60px);">
+                <div class="p-3 flex-grow-1 overflow-auto" style="background: #ffffff;">
+
+                  <!-- Header -->
+                  <div class="d-flex align-items-center justify-content-between mb-3" style="background: #ffffff; padding: 12px 0;">
+                    <h6 class="fw-bold m-0" style="color: #1f2937; font-size: 18px;">Quality Analysis</h6>
+                  </div>
+
+                  <!-- File Size Section -->
+                  <div class="mb-4" style="background: #ffffff; border-radius: 8px; padding: 16px; border: 1px solid #f1f3f4;">
+                    <div class="d-flex align-items-center mb-3">
+                      <i class="bi bi-hdd-fill me-2" style="color: #3b82f6; font-size: 16px;"></i>
+                      <span style="font-size: 16px; font-weight: 600; color: #1f2937;">File Size</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3" style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                      <div class="text-center" style="flex: 1;">
+                        <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Original</div>
+                        <div style="font-size: 20px; font-weight: 700; color: #1f2937;" id="modalOriginalSize">1.8 MB</div>
+                      </div>
+                      <div style="padding: 0 12px;">
+                        <i class="bi bi-arrow-right" style="color: #9ca3af;"></i>
+                      </div>
+                      <div class="text-center" style="flex: 1;">
+                        <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Compressed</div>
+                        <div style="font-size: 20px; font-weight: 700; color: #16a34a;" id="modalCompressedSize">412.4 KB</div>
+                      </div>
+                    </div>
+
+                    <div class="text-center" style="border-top: 1px solid #f1f3f4; padding-top: 12px;">
+                      <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Size Reduction</div>
+                      <div style="font-size: 16px; font-weight: 700; color: #dc2626;" id="modalSizeReduction">-77%</div>
+                    </div>
+                  </div>
+
+                  <!-- Image Details Section -->
+                  <div class="mb-4" style="background: #ffffff; border-radius: 8px; padding: 16px; border: 1px solid #f1f3f4;">
+                    <div class="d-flex align-items-center mb-3">
+                      <i class="bi bi-info-circle-fill me-2" style="color: #f59e0b; font-size: 16px;"></i>
+                      <span style="font-size: 16px; font-weight: 600; color: #1f2937;">Image Details</span>
+                    </div>
+
+                    <div class="d-flex gap-2 mb-3">
+                      <div style="flex: 1; border: 1px solid #d1d5db; border-radius: 6px; padding: 12px; background: #ffffff;">
+                        <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Original Format</div>
+                        <div style="font-size: 16px; font-weight: 600; color: #007BFF;" id="modalOriginalFormat">JPEG</div>
+                      </div>
+                      <div style="flex: 1; border: 1px solid #d1d5db; border-radius: 6px; padding: 12px; background: #ffffff;">
+                        <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Output Format</div>
+                        <div style="font-size: 16px; font-weight: 600; color: #28A745;" id="modalOutputFormat">WEBP/JPEG</div>
+                      </div>
+                    </div>
+                    
+                    <!-- Image Resolution Display -->
+                    <div class="d-flex gap-2">
+                      <div style="flex: 1; border: 1px solid #d1d5db; border-radius: 6px; padding: 12px; background: #ffffff;">
+                        <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Original Resolution</div>
+                        <div style="font-size: 16px; font-weight: 600; color: #007BFF;" id="modalOriginalResolution">2000 x 1234 px</div>
+                      </div>
+                      <div style="flex: 1; border: 1px solid #d1d5db; border-radius: 6px; padding: 12px; background: #ffffff;">
+                        <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Compressed Resolution</div>
+                        <div style="font-size: 16px; font-weight: 600; color: #28A745;" id="modalCompressedResolution">2000 x 1234 px</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Quality Metrics Section -->
+                  <div class="mb-4" style="background: #ffffff; border-radius: 8px; padding: 16px; border: 1px solid #f1f3f4;">
+                    <div class="d-flex align-items-center mb-3">
+                      <i class="bi bi-bar-chart-fill me-2" style="color: #16a34a; font-size: 16px;"></i>
+                      <span style="font-size: 16px; font-weight: 600; color: #1f2937;">Quality Metrics</span>
+                    </div>
+
+                    <div class="d-flex flex-column gap-3">
+                      <!-- SSIM Score -->
+                      <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                          <div style="font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 2px;">SSIM Score</div>
+                          <div style="font-size: 12px; color: #6b7280;">Structural Similarity</div>
+                        </div>
+                        <div class="text-end">
+                          <div style="font-size: 18px; font-weight: 700; color: #007BFF;" id="modalSsim">95.0%</div>
+                          <span style="font-size: 11px; padding: 2px 8px; border-radius: 12px; background: rgba(59, 130, 246, 0.1); color: #1d4ed8; font-weight: 500;">Excellent</span>
+                        </div>
+                      </div>
+
+                      <!-- PSNR -->
+                      <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                          <div style="font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 2px;">PSNR</div>
+                          <div style="font-size: 12px; color: #6b7280;">Peak Signal-to-Noise</div>
+                        </div>
+                        <div class="text-end">
+                          <div style="font-size: 18px; font-weight: 700; color: #28A745;" id="modalPsnr">35.0 dB</div>
+                          <span style="font-size: 11px; padding: 2px 8px; border-radius: 12px; background: rgba(34, 197, 94, 0.1); color: #15803d; font-weight: 500;">Good</span>
+                        </div>
+                      </div>
+
+                      <!-- Quality Level -->
+                      <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                          <div style="font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 2px;">Quality Level</div>
+                          <div style="font-size: 12px; color: #6b7280;">Compression Setting</div>
+                        </div>
+                        <div class="text-end">
+                          <div style="font-size: 18px; font-weight: 700; color: #8b5cf6;" id="modalQualityLevel">80%</div>
+                        </div>
+                      </div>
+
+                      <!-- Compression Ratio -->
+                      <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                          <div style="font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 2px;">Compression Ratio</div>
+                          <div style="font-size: 12px; color: #6b7280;">Size Efficiency</div>
+                        </div>
+                        <div class="text-end">
+                          <div style="font-size: 18px; font-weight: 700; color: #f59e0b;" id="modalCompressionRatio">2.0:1</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="p-4 border-top" style="background: #ffffff;">
+                  <button type="button" class="btn w-100 mb-3 d-flex align-items-center justify-content-center gap-2" id="downloadCompressedBtn" style="background: #28A745; color: white; border: none; border-radius: 6px; padding: 14px 16px; font-size: 14px; font-weight: 600;">
+                    <i class="bi bi-download"></i>
+                    Download Compressed
+                  </button>
+                  <button type="button" class="btn w-100" data-bs-dismiss="modal" style="background: white; color: #1f2937; border: 1px solid #d1d5db; border-radius: 6px; padding: 14px 16px; font-size: 14px; font-weight: 500;">
+                    Close Analysis
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</body>
+</html>
